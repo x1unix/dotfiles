@@ -47,3 +47,6 @@ environment {
   HIP_VISIBLE_DEVICES "0"
 }
 
+hotkey-overlay {
+  skip-at-startup
+}
