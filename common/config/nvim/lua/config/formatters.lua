@@ -12,7 +12,8 @@ M.formatters_by_ft = {
   python = { 'isort', 'black' },
   proto = { 'buf' },
   go = { 'gofumpt', 'golangci-lint', 'goimports', stop_after_first = true },
-  markdown = { 'prettier', stop_after_first = true },
+  -- Disable to avoid breaking existing format conventions in existing repos.
+  -- markdown = { 'prettier', stop_after_first = true },
   alloy = { 'alloy' },
 }
 
