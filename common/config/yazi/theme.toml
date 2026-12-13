@@ -1,0 +1,56 @@
+# Remove the rounded button decoration in selector and statusbar
+[indicator]
+padding = { open = " ", close = " " }
+
+[status]
+sep_left = { open = " ", close = " " }
+sep_right = { open = " ", close = " " }
+
+
+# Remove icons from directories
+[icon]
+dirs  = []
+conds = []
+# globs = []
+# files = []
+# exts  = []
+
+# Mimic lf appearance: remove border
+[mgr]
+border_symbol = " "
+
+# Stock background/foreground colors of statusbar items is unreadable.
+# Remove background.
+[mode]
+normal_main = { fg = "blue", bg = "reset", bold = true }
+normal_alt  = { fg = "gray", bg = "reset" }
+
+select_main = { fg = "red", bg = "reset", bold = true }
+select_alt  = { fg = "red", bg = "reset" }
+
+unset_main  = { fg = "red", bg = "reset", bold = true }
+unset_alt   = { fg = "red", bg = "reset" }
+
+# `filetype.rules` aren't extended from builtin config, but override it.
+# Therefore, include copypasta from stock cfg + overrides
+[filetype]
+rules = [
+	# Image
+	{ mime = "**/image/*", fg = "yellow" },
+	# Media
+	{ mime = "**/{audio,video}/*", fg = "magenta" },
+	# Archive
+	{ mime = "**/application/{zip,rar,7z*,tar,gzip,xz,zstd,bzip*,lzma,compress,archive,cpio,arj,xar,ms-cab*}", fg = "red" },
+	# Document
+	{ mime = "**/application/{pdf,doc,rtf}", fg = "cyan" },
+	# Virtual file system
+	{ mime = "vfs/{absent,stale}", fg = "gray" },
+	# Special file
+	{ url = "*", is = "orphan", bg = "red" },
+	{ url = "*", is = "exec", fg = "green" },
+	# Dummy file
+	{ url = "*", is = "dummy", bg = "red" },
+	{ url = "*/", is = "dummy", bg = "red" },
+	# Fallback
+	{ url = "*/", fg = "blue", bold = true }
+]
