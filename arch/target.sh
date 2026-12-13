@@ -26,14 +26,6 @@ hook_arch_install_root() {
   sudo udevadm control --reload
 }
 
-arch_systemd_reload() {
-  systemctl --user daemon-reload 2>/dev/null || true
-}
-
-arch_systemd_reload_rollback() {
-  arch_systemd_reload
-}
-
 require 'common'
 
 # Deps
@@ -44,9 +36,8 @@ link_home 'Pictures/wallpapers' 'wallpapers'
 
 # Configs
 link_xdg_config config
-link_xdg_config 'systemd/user' 'systemd'
+link_systemd_user systemd
 link_home dotfiles
-step arch_systemd_reload
 
 # Hyprland configs
 step arch_hyprland_configs

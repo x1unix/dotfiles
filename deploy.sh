@@ -95,6 +95,51 @@ command_exists() {
   return 0
 }
 
+# __files_equal - check if two regular files exist and have identical contents.
+# @param $1 source file path
+# @param $2 destination file path
+__files_equal() {
+  if [ -z "$1" ] || [ -z "$2" ]; then
+    return 1
+  fi
+
+  if [ ! -f "$1" ] || [ ! -f "$2" ]; then
+    return 1
+  fi
+
+  if cmp -s -- "$1" "$2" 2>/dev/null; then
+    return 0
+  fi
+
+  return 1
+}
+
+# __symlink_valid - check if path is a symlink pointing to an existing target.
+# Optionally verifies that it resolves to the same file as $2.
+# @param $1 symlink path
+# @param $2 optional expected target path
+__symlink_valid() {
+  if [ -z "$1" ] || [ ! -L "$1" ] || [ ! -e "$1" ]; then
+    return 1
+  fi
+
+  if [ -n "$2" ] && ! [ "$1" -ef "$2" ]; then
+    return 1
+  fi
+
+  return 0
+}
+
+# __symlink_broken - check if path is a broken symlink (target does not exist).
+# @param $1 symlink path
+__symlink_broken() {
+  if [ -n "$1" ] && [ -L "$1" ] && [ ! -e "$1" ]; then
+    return 0
+  fi
+
+  return 1
+}
+
 __STACK_EMPTY_VAR='-'
 
 # Push a value onto the stack
@@ -259,6 +304,73 @@ link_xdg_state() {
   __private_stow 'link_xdg_state' "$XDG_STATE_HOME" "$1"
 }
 
+# link_systemd_user - symlink systemd user units to "$XDG_CONFIG_HOME/systemd/user"
+# Runs `systemctl --user daemon-reload` when unit symlinks are added or removed.
+# Usage:
+#   link_systemd_user [src_dir] - Link files in a dir to $XDG_CONFIG_HOME/systemd/user (default: systemd)
+link_systemd_user() {
+  assert_in_target
+  src_dirname="${1:-systemd}"
+  src_dir="$__DIR/$CURRENT_TARGET/$src_dirname"
+  if [ ! -d "$src_dir" ]; then
+    die "link_systemd_user: directory '$src_dir' doesn't exist"
+  fi
+
+  if [ -n "$G_DRY_RUN" ]; then
+    return
+  fi
+
+  dst_dir="$XDG_CONFIG_HOME/systemd/user"
+  changed=0
+
+  if [ -n "$G_REVERT" ]; then
+    notify_step "Removing '$CURRENT_TARGET/$src_dirname' systemd user units..."
+    for f in "$src_dir"/*; do
+      [ -f "$f" ] || continue
+      dst="$dst_dir/$(basename "$f")"
+      if __symlink_valid "$dst" "$f"; then
+        rm -v "$dst"
+        changed=1
+      fi
+    done
+  else
+    notify_step "Symlink systemd user units from '$CURRENT_TARGET/$src_dirname' to '$dst_dir' ..."
+    mkdir -p "$dst_dir"
+    for f in "$src_dir"/*; do
+      [ -f "$f" ] || continue
+      dst="$dst_dir/$(basename "$f")"
+
+      if __symlink_valid "$dst" "$f"; then
+        debug_log "link_systemd_user: '$dst' already linked, skip"
+        continue
+      fi
+
+      if __symlink_broken "$dst"; then
+        notify_warn "link_systemd_user: removing broken symlink '$dst'"
+        rm -v "$dst"
+      elif [ -e "$dst" ] || [ -L "$dst" ]; then
+        die "link_systemd_user: destination '$dst' already exists"
+      fi
+
+      ln -sv "$f" "$dst"
+      changed=1
+    done
+  fi
+
+  if [ "$changed" -eq 0 ]; then
+    debug_log "link_systemd_user: no unit links changed, skip daemon-reload"
+    return
+  fi
+
+  if ! command_exists 'systemctl'; then
+    debug_log "link_systemd_user: systemctl not found, skip daemon-reload"
+    return
+  fi
+
+  notify_step "Reloading systemd user daemon..."
+  systemctl --user daemon-reload
+}
+
 # @param $1 operation name
 # @param $2 dest path
 # @param $3 target package (target/package)
@@ -368,10 +480,16 @@ install_root() {
     return
   fi
 
+  _install_root_changed=0
   if [ -n "$G_REVERT" ]; then
     __install_root_revert "$src_dir"
   else
     __install_root_install "$src_dir"
+  fi
+
+  if [ "$_install_root_changed" -eq 0 ]; then
+    debug_log "install_root: no files changed, skip hook call"
+    return
   fi
 
   hook_func_name="hook_${CURRENT_TARGET}_install_root"
@@ -394,10 +512,18 @@ install_root() {
 __install_root_install() {
   src_dir="$1"
   notify_step "Copying system files..."
-  find "$src_dir" -type f | while IFS= read -r f; do
+  files="$(find "$src_dir" -type f)"
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
     dst="${f#"$src_dir"}"
     src="$(realpath "$f")"
 
+    if __files_equal "$src" "$dst"; then
+      debug_log "install_root: '$dst' is up to date, skip"
+      continue
+    fi
+
+    _install_root_changed=1
     if [ -n "$G_DRY_RUN" ]; then
       echo "$src -> $dst"
       continue
@@ -410,25 +536,36 @@ __install_root_install() {
     fi
 
     sudo cp -v "$src" "$dst"
-  done
+  done <<EOF
+$files
+EOF
+
+  if [ "$_install_root_changed" -eq 0 ]; then
+    notify_info "install_root: all files are up to date, skip"
+  fi
 }
 
 __install_root_revert() {
   src_dir="$1"
   notify_step "Removing copied system files..."
-  find "$src_dir" -type f | while IFS= read -r f; do
+  files="$(find "$src_dir" -type f)"
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
     dst="${f#"$src_dir"}"
     if [ ! -f "$dst" ]; then
       continue
     fi
 
+    _install_root_changed=1
     if [ -n "$G_DRY_RUN" ]; then
       echo "$dst"
       continue
     fi
 
     sudo rm -v "$dst"
-  done
+  done <<EOF
+$files
+EOF
 }
 
 # brewfile - Install brew packages from file

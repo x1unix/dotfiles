@@ -146,6 +146,17 @@ Symlinks a package into the XDG state directory (`$XDG_STATE_HOME`, typically `~
 **Parameters:**
 *   `package_name`: The name of the directory to link.
 
+### `link_systemd_user`
+
+Symlinks systemd user unit files into `$XDG_CONFIG_HOME/systemd/user` (typically `~/.config/systemd/user`) and runs `systemctl --user daemon-reload` if unit symlinks were added or removed.
+
+**Usage:**
+*   `link_systemd_user` (links from `systemd`)
+*   `link_systemd_user <package_name>` (links from `<package_name>`)
+
+**Parameters:**
+*   `package_name`: (Optional) The name of the directory containing user unit files. Defaults to `systemd`.
+
 ## Package Management
 
 Commands below are grouped by the platform(s) where they work. Each command reads package names from either arguments or files in the target directory.
