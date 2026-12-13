@@ -1,0 +1,18 @@
+[Desktop Entry]
+Type=Application
+Name=Plannotator Inbox
+Comment=Open Plannotator Inbox in the browser
+Exec=plannotator-inbox-open
+Icon=internet-mail
+Terminal=false
+Categories=Development;
+Keywords=plannotator;inbox;agents;review;
+Actions=Restart;Stop;
+
+[Desktop Action Restart]
+Name=Restart Plannotator Inbox
+Exec=systemctl --user restart plannotator-inbox-daemon.service
+
+[Desktop Action Stop]
+Name=Stop Plannotator Inbox
+Exec=systemctl --user stop plannotator-inbox-daemon.service

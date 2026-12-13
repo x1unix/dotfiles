@@ -1,0 +1,73 @@
+#!/usr/bin/env sh
+# Start plannotator-inbox-daemon.service if needed and open Plannotator Inbox in the browser.
+set -eu
+
+SERVICE_NAME='plannotator-inbox-daemon.service'
+WAIT_RETRIES=50
+WAIT_INTERVAL='0.2'
+
+# Defensive fallback so the launcher works even before re-login loads environment.d.
+case ":${PATH:-}:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="$HOME/.local/bin${PATH:+:$PATH}" ;;
+esac
+export PATH
+
+notify_err() {
+  msg="$1"
+  printf 'plannotator-inbox-open: %s\n' "$msg" >&2
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send -u critical 'Plannotator Inbox' "$msg" || true
+  fi
+}
+
+get_inbox_url() {
+  if command -v jq >/dev/null 2>&1; then
+    plannotator inbox status --json 2>/dev/null | jq -r '.url // empty'
+    return
+  fi
+
+  plannotator inbox status 2>/dev/null | awk '$1 == "URL:" { print $2; exit }'
+}
+
+if ! command -v plannotator >/dev/null 2>&1; then
+  notify_err 'plannotator is not installed or not in PATH.'
+  exit 1
+fi
+
+if ! plannotator inbox status >/dev/null 2>&1; then
+  if ! systemctl --user is-active --quiet "$SERVICE_NAME"; then
+    if ! systemctl --user start "$SERVICE_NAME"; then
+      notify_err "Failed to start $SERVICE_NAME."
+      exit 1
+    fi
+  fi
+
+  i=0
+  while [ "$i" -lt "$WAIT_RETRIES" ]; do
+    if plannotator inbox status >/dev/null 2>&1; then
+      break
+    fi
+
+    if systemctl --user is-failed --quiet "$SERVICE_NAME"; then
+      notify_err "$SERVICE_NAME failed during startup."
+      exit 1
+    fi
+
+    sleep "$WAIT_INTERVAL"
+    i=$((i + 1))
+  done
+
+  if ! plannotator inbox status >/dev/null 2>&1; then
+    notify_err 'Timed out waiting for Plannotator Inbox to become ready.'
+    exit 1
+  fi
+fi
+
+url="$(get_inbox_url || true)"
+if [ -z "$url" ]; then
+  notify_err 'Could not determine Plannotator Inbox URL.'
+  exit 1
+fi
+
+exec xdg-open "$url"

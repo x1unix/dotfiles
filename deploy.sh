@@ -225,8 +225,19 @@ link_local_bin() {
   __private_stow 'link_local_bin' "$bindir" "$1"
 }
 
+# link_xdg_config - stow a directory to "$XDG_CONFIG_HOME" (default: ~/.config)
+# Usage:
+#   link_xdg_config <src_dir> - Link files in a dir to $XDG_CONFIG_HOME
+#   link_xdg_config <dst_dir> <src_dir> - Link files in a dir to $XDG_CONFIG_HOME/dst_dir
 link_xdg_config() {
-  __private_stow 'link_xdg_config' "$XDG_CONFIG_HOME" "$1"
+  src_dir="$1"
+  bind_dir="$XDG_CONFIG_HOME"
+  if [ -n "$2" ]; then
+    bind_dir="$bind_dir/$1"
+    src_dir="$2"
+  fi
+
+  __private_stow 'link_xdg_config' "$bind_dir" "$src_dir"
 }
 
 # link_xdg_data - stow a directory to "$XDG_DATA_HOME" (default: ~/.local/share)

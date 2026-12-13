@@ -120,11 +120,15 @@ Symlinks a package's contents into `$HOME/.local/bin`.
 
 ### `link_xdg_config`
 
-Symlinks a package into the XDG config directory (`$XDG_CONFIG_HOME`, typically `~/.config`).
+Symlinks a package into the XDG config directory (`$XDG_CONFIG_HOME`, typically `~/.config`) or a subdirectory within it.
 
-**Usage:** `link_xdg_config <package_name>`
+**Usage:**
+*   `link_xdg_config <package_name>` (links to `$XDG_CONFIG_HOME`)
+*   `link_xdg_config <subdir> <package_name>` (links to `$XDG_CONFIG_HOME/<subdir>`)
+
 **Parameters:**
-*   `package_name`: The name of the directory to link (e.g., `nvim`, `alacritty`).
+*   `package_name`: The name of the directory to link (e.g., `config`, `systemd`).
+*   `subdir`: (Optional) The subdirectory under `$XDG_CONFIG_HOME` to link into.
 
 ### `link_xdg_data`
 

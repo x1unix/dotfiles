@@ -1,0 +1,18 @@
+[Unit]
+Description=Plannotator Inbox
+Documentation=https://plannotator.ai
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env plannotator inbox --no-open
+Environment="PLANNOTATOR_DATA_DIR=%h/.plannotator"
+Environment="PLANNOTATOR_INBOX_LOGIN_ITEM=1"
+KillMode=process
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=5
+SuccessExitStatus=SIGTERM
+
+[Install]
+WantedBy=default.target
