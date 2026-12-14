@@ -27,7 +27,8 @@ input {
         scroll-method "two-finger"
         //scroll-factor 0.2
         scroll-factor 0.3
-        disabled-on-external-mouse
+
+        //disabled-on-external-mouse
     }
 
     mouse {
