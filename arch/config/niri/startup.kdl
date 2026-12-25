@@ -3,9 +3,10 @@ spawn-at-startup "systemctl" "--user" "start" "gnome-keyring-daemon"
 spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"
 spawn-at-startup "systemctl" "--user" "start" "dms"
 spawn-at-startup "systemctl" "--user" "start" "vicinae"
+spawn-at-startup "systemctl" "--user" "--no-block" "start" "startup-sound.service"
+spawn-at-startup "systemctl" "--user" "start" "shutdown-sound.service"
 spawn-at-startup "udiskie"
 spawn-at-startup "swayidle" "-w"
-spawn-sh-at-startup "exec pw-play \"${XDG_DATA_HOME:-$HOME/.local/share}/sounds/winxp-startup.wav\""
 
 prefer-no-csd
 

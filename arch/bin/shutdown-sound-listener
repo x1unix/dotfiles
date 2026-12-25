@@ -1,0 +1,91 @@
+#!/usr/bin/python3
+
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from gi.repository import Gio, GLib
+
+
+LOGIN_BUS = "org.freedesktop.login1"
+LOGIN_PATH = "/org/freedesktop/login1"
+LOGIN_MANAGER = "org.freedesktop.login1.Manager"
+
+
+class ShutdownSoundListener:
+    def __init__(self, bus, loop, sound):
+        self.bus = bus
+        self.loop = loop
+        self.sound = sound
+        self.inhibitor = None
+        self.failed = False
+
+    def acquire_inhibitor(self, owner):
+        if self.inhibitor is not None:
+            return
+
+        try:
+            reply, fds = self.bus.call_with_unix_fd_list_sync(
+                owner, LOGIN_PATH, LOGIN_MANAGER, "Inhibit",
+                GLib.Variant("(ssss)", (
+                    "shutdown", "Shutdown sound", "Play the shutdown sound", "delay",
+                )),
+                GLib.VariantType.new("(h)"), Gio.DBusCallFlags.NONE, 3000, None, None,
+            )
+            self.inhibitor = fds.get(reply.get_child_value(0).get_handle())
+        except GLib.Error as error:
+            print(f"Unable to acquire shutdown delay lock: {error.message}", file=sys.stderr)
+            self.failed = True
+            self.loop.quit()
+
+    def release_inhibitor(self):
+        if self.inhibitor is not None:
+            os.close(self.inhibitor)
+            self.inhibitor = None
+
+    def on_logind_appeared(self, _bus, _name, owner):
+        self.acquire_inhibitor(owner)
+
+    def on_logind_vanished(self, _bus, _name):
+        self.release_inhibitor()
+
+    def on_shutdown(self, _bus, sender, _path, _interface, _signal, parameters):
+        preparing, = parameters.unpack()
+        if not preparing:
+            self.acquire_inhibitor(sender)
+            return
+        if self.inhibitor is None:
+            return
+
+        try:
+            subprocess.run(["pw-play", str(self.sound)], timeout=4, check=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"Unable to play shutdown sound: {error}", file=sys.stderr)
+        finally:
+            self.release_inhibitor()
+
+
+def main():
+    data_home = os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"
+    sound = Path(data_home) / "sounds/winxp-shutdown.wav"
+    bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
+    loop = GLib.MainLoop()
+    listener = ShutdownSoundListener(bus, loop, sound)
+    bus.signal_subscribe(
+        LOGIN_BUS, LOGIN_MANAGER, "PrepareForShutdown", LOGIN_PATH, None,
+        Gio.DBusSignalFlags.NONE, listener.on_shutdown,
+    )
+    Gio.bus_watch_name_on_connection(
+        bus, LOGIN_BUS, Gio.BusNameWatcherFlags.NONE,
+        listener.on_logind_appeared, listener.on_logind_vanished,
+    )
+    try:
+        loop.run()
+    finally:
+        listener.release_inhibitor()
+    return int(listener.failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

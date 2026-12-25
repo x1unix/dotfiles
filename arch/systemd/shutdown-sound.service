@@ -1,0 +1,13 @@
+[Unit]
+Description=Play a sound before shutdown
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+ExecStart=%h/.local/bin/shutdown-sound-listener
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=default.target

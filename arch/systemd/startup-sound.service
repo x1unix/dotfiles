@@ -1,0 +1,9 @@
+[Unit]
+Description=Play the Niri startup sound
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/play-startup-sound

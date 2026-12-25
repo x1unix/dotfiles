@@ -1,0 +1,18 @@
+#!/bin/sh
+
+if ! sink=$(timeout 5s sh <<'WAIT_FOR_SINK'
+  while :; do
+    sink=$(wpctl list audio sinks 2>/dev/null | awk -F '\t' '$4 == "*" && $2 != "auto_null" { print $2; exit }')
+    if [ -n "$sink" ]; then
+      printf "%s\n" "$sink"
+      exit 0
+    fi
+    sleep 0.2
+  done
+WAIT_FOR_SINK
+); then
+  echo 'Startup sound: no default audio output became available' >&2
+  exit 1
+fi
+
+exec pw-play --target "$sink" "${XDG_DATA_HOME:-$HOME/.local/share}/sounds/winxp-startup.wav"

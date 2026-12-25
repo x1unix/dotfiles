@@ -57,6 +57,7 @@ gnome-keyring
 polkit-gnome
 pipewire-pulse
 pipewire-jack
+python-gobject
 archlinux-xdg-menu
 
 # Keyboard
