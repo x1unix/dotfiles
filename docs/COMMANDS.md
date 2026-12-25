@@ -132,11 +132,14 @@ Symlinks a package into the XDG config directory (`$XDG_CONFIG_HOME`, typically 
 
 ### `link_xdg_data`
 
-Symlinks a package into the XDG data directory (`$XDG_DATA_HOME`, typically `~/.local/share`).
+Symlinks a package's contents into a subdirectory of `$XDG_DATA_HOME` (typically `~/.local/share`).
 
-**Usage:** `link_xdg_data <package_name>`
+**Usage:** `link_xdg_data <package_name> [subdir]`
+
 **Parameters:**
+
 *   `package_name`: The name of the directory to link.
+*   `subdir`: The destination subdirectory. Defaults to the source directory's basename.
 
 ### `link_xdg_state`
 

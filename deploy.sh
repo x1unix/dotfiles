@@ -287,17 +287,13 @@ link_xdg_config() {
 
 # link_xdg_data - stow a directory to "$XDG_DATA_HOME" (default: ~/.local/share)
 # Usage:
-#   link_xdg_data <src_dir> - Link files in a dir to $XDG_DATA_HOME
-#   link_xdg_data <dst_dir> <src_dir> - Link files in a dir to $XDG_DATA_HOME/dst_dir
+#   link_xdg_data <src_dir> [dst_dir] - Link into $XDG_DATA_HOME/dst_dir
+#   dst_dir defaults to the source directory's basename.
 link_xdg_data() {
+  assert_def "$1" 'link_xdg_data: missing source directory'
   src_dir="$1"
-  bind_dir="$XDG_DATA_HOME"
-  if [ -n "$2" ]; then
-    bind_dir="$bind_dir/$1"
-    src_dir="$2"
-  fi
-
-  __private_stow 'link_xdg_data' "$bind_dir" "$src_dir"
+  dst_dir="${2:-$(basename -- "$src_dir")}"
+  __private_stow 'link_xdg_data' "$XDG_DATA_HOME/$dst_dir" "$src_dir"
 }
 
 link_xdg_state() {
@@ -424,11 +420,11 @@ __private_stow_unlink() {
   fi
 
   assert_command stow
-  if [ ! -d "$1" ]; then
+  if [ ! -d "$2" ]; then
     return
   fi
 
-  recipes_dir="$CURRENT_TARGET"
+  recipes_dir="$__DIR/$CURRENT_TARGET"
   if [ ! -d "$recipes_dir/$3" ]; then
     die "$1: directory '$recipes_dir/$3' doesn't exist"
   fi

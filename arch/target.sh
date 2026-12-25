@@ -31,8 +31,10 @@ require 'common'
 # Deps
 step arch_pacman_install 'flag:pkgs'
 
-# Wallpapers
+# Assets
 link_home 'Pictures/wallpapers' 'wallpapers'
+
+link_xdg_data sounds
 
 # Configs
 link_xdg_config config
