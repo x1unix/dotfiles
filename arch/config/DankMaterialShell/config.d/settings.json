@@ -73,13 +73,30 @@
           "enabled": true
         },
         {
-          "id": "cpuUsage",
+          "id": "sysmon",
           "enabled": true,
-          "minimumWidth": true
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "cpu",
+              "vals": [
+                "usage"
+              ]
+            }
+          ]
         },
         {
-          "id": "memUsage",
-          "enabled": true
+          "id": "sysmon",
+          "enabled": true,
+          "popout": "processes",
+          "metrics": [
+            {
+              "device": "memory",
+              "vals": [
+                "used"
+              ]
+            }
+          ]
         },
         {
           "id": "spacer",
@@ -159,9 +176,8 @@
       "widgetFollowInterfaceStyle": true
     }
   ],
-  "configVersion": 42,
+  "configVersion": 52,
   "barElevationEnabled": false,
-  "closeNiriOverviewOnWindowFocus": true,
   "clockFormat": "12h",
   "radiusStrength": 38,
   "dockConfigs": [
@@ -182,6 +198,7 @@
       "spacing": 4,
       "itemSpacing": 4,
       "margin": 0,
+      "notch": false,
       "bottomGap": 0,
       "transparency": 1,
       "followInterfaceStyle": true,
@@ -189,10 +206,12 @@
       "smartAutoHide": false,
       "useOverlayLayer": false,
       "editOnRightClick": false,
+      "showEditWidgetsInContextMenu": true,
       "showOnFullscreen": false,
       "openOnOverview": false,
       "groupByApp": false,
       "separatePinnedAndRunningApps": false,
+      "showRunningApps": true,
       "restoreSpecialWorkspaceOnClick": false,
       "isolateDisplays": false,
       "indicatorStyle": "circle",
