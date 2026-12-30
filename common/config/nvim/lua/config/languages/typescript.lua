@@ -28,7 +28,7 @@ local filter = function(arr, fn)
 end
 
 local handlers = {
-  ['textDocument/signatureHelp'] = vim.lsp.with(vim.lsp.handlers.signature_help, {
+  ['textDocument/signatureHelp'] = vim.lsp.with(vim.lsp.buf.signature_help, {
     border = 'rounded',
   }),
   ['textDocument/publishDiagnostics'] = vim.lsp.with(

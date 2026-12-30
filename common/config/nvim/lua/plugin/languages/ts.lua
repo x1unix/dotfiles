@@ -2,6 +2,7 @@ return {
   {
     'pmizio/typescript-tools.nvim',
     event = 'BufReadPre',
+    enabled = false,
     ft = {
       'javascript',
       'javascriptreact',
